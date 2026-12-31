@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculator</title>
+<meta name="theme-color" content="#1b1613">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calculator">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{--bg:#1b1613;--key:#322a25;--soft:#4b3f37;--ink:#fff6ea;--mute:#bfae9f;--op:#f2a93b;--on-op:#2a1a05;--eq:#d8432c}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100vh;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px;
+ padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+#scr{flex:27 1 0;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;text-align:right;padding:0 8px;position:relative;font-variant-numeric:tabular-nums}
+#old,#pre{height:1.4em;line-height:1.4;font-size:22px;color:var(--mute);white-space:nowrap;overflow:hidden;direction:rtl}
+#old bdi,#pre bdi{direction:ltr}
+#main{font-size:72px;line-height:1.15;font-weight:600;white-space:nowrap;overflow:hidden;background:none;border:0;color:inherit;font-family:inherit;text-align:right;padding:0;width:100%;user-select:text}
+#top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px}
+#top button{height:44px;padding:0 14px;font-size:16px;font-weight:600;border-radius:12px;background:var(--key);color:var(--mute);white-space:nowrap}
+#wk[aria-pressed=true]{color:var(--op)}
+#keys{flex:73 1 0;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:9px}
+button{border:0;font-family:inherit;color:var(--ink);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#keys button{background:var(--key);border-radius:20px;font-size:clamp(28px,min(11vw,6dvh),54px);font-weight:600;min-width:0;min-height:0}
+#keys .f{background:var(--soft)}#keys .o{background:var(--op);color:var(--on-op)}#keys .e{background:var(--eq)}
+#keys button:active,#keys button.on{filter:brightness(1.3);transform:scale(.96)}
+button:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+#h{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+#h.on{display:flex}
+#h header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+#h h1{font-size:24px}
+#h header button{height:48px;padding:0 16px;border-radius:12px;background:var(--key);font-size:17px;font-weight:600}
+#list{flex:1;overflow:auto}
+#list button{display:block;width:100%;background:none;text-align:right;padding:12px 6px;border-bottom:1px solid var(--key)}
+#list small{display:block;font-size:17px;color:var(--mute);overflow-wrap:anywhere}#list b{font-size:28px}
+#list p{color:var(--mute);font-size:18px;padding:30px 0;text-align:center}
+#t{position:fixed;left:50%;top:34%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+#t.on{opacity:1}
+@media (orientation:landscape) and (max-height:520px){#app{max-width:none;flex-direction:row}#scr{flex:38 1 0;min-width:0}#keys{flex:62 1 0}#main{font-size:48px}#keys button{font-size:26px;border-radius:12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}#keys button:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scr">
+    <div id="top"><button id="hb">Mga nakaraan</button><button id="wk" aria-pressed="false">Laging bukas</button></div>
+    <div id="old"><bdi></bdi></div>
+    <button id="main" aria-live="polite" title="Pindutin para kopyahin">0</button>
+    <div id="pre"><bdi></bdi></div>
+  </div>
+  <div id="keys">
+    <button class="f" data-k="C" aria-label="Burahin lahat">C</button><button class="f" data-k="B" aria-label="Burahin ang huli">⌫</button><button class="f" data-k="%" aria-label="Porsiyento">%</button><button class="o" data-k="/" aria-label="Hatiin">÷</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="*" aria-label="Paramihin">×</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o" data-k="-" aria-label="Bawasan">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="o" data-k="+" aria-label="Dagdagan">+</button>
+    <button data-k="N" aria-label="Palitan ng positibo o negatibo">±</button><button data-k="0">0</button><button data-k="." aria-label="Kuwit">,</button><button class="e" data-k="=" aria-label="Sagot">=</button>
+  </div>
+</div>
+<div id="h" role="dialog" aria-label="Mga nakaraang kuwenta"><header><h1>Mga nakaraan</h1><span><button id="hx">Burahin</button> <button id="hc">Isara</button></span></header><div id="list"></div></div>
+<div id="t" role="status"></div>
+<script>
+const $=i=>document.getElementById(i), SIGN={'/':'÷','*':'×','-':'−','+':'+'};
+let a=[],cur='',fresh=false,done=false,old='',err=false;
+const str=n=>String(+n.toPrecision(12));
+// 1234567.5 -> 1.234.567,5 (Italian way)
+function fmt(s){s=String(s);const m=s.match(/^(-?)(\d*)(\.?)(\d*)(e.+)?$/);if(!m)return s;
+  return (m[1]?'−':'')+m[2].replace(/\B(?=(\d{3})+$)/g,'.')+(m[3]?',':'')+m[4]+(m[5]||'');}
+function calc(l){l=l.slice();for(let i=1;i<l.length;)if(l[i]==='*'||l[i]==='/'){l.splice(i-1,3,l[i]==='*'?l[i-1]*l[i+1]:l[i-1]/l[i+1]);}else i+=2;
+  let r=l[0];for(let i=1;i<l.length;i+=2)r=l[i]==='+'?r+l[i+1]:r-l[i+1];return r;}
+const line=(l,c)=>l.map((x,i)=>i%2?' '+SIGN[x]+' ':fmt(str(x))).join('')+(c?fmt(c):'');
+function hist(){try{return JSON.parse(localStorage.calc_hist||'[]')}catch(e){return[]}}
+function press(k){
+  if(err){a=[];cur='';old='';err=false;done=false;fresh=false;if('B%N='.includes(k))return show();}
+  if(/^\d$/.test(k)){if(done){a=[];old='';done=false;cur=''}else if(fresh)cur='';fresh=false;
+    if(cur.replace(/\D/g,'').length>=12)return; cur=cur==='0'?k:cur==='-0'?'-'+k:cur+k;}
+  else if(k==='.'){if(done){old='';done=false;cur=''}else if(fresh)cur='';fresh=false;if(!cur)cur='0';if(!cur.includes('.'))cur+='.';}
+  else if(SIGN[k]){if(cur!==''){a.push(+cur,k);cur=''}else if(a.length)a[a.length-1]=k;else a=[0,k];done=fresh=false;old='';}
+  else if(k==='%'){if(cur==='')return;let v=+cur/100,o=a[a.length-1];if(o==='+'||o==='-')v*=calc(a.slice(0,-1));cur=str(v);fresh=true;if(done){done=false;old=''}}
+  else if(k==='N'){if(cur!=='')cur=cur[0]==='-'?cur.slice(1):cur==='0'?cur:'-'+cur;}
+  else if(k==='B'){if(done||fresh){cur='';done=fresh=false;old=''}else if(cur!==''){cur=cur.includes('e')?'':cur.slice(0,-1);if(cur==='-')cur=''}else if(a.length){a.pop();cur=str(a.pop())}}
+  else if(k==='C'){a=[];cur='';old='';done=fresh=false;}
+  else if(k==='='){if(!a.length)return;const l=cur===''?a.slice(0,-1):[...a,+cur],r=calc(l);
+    old=line(l)+' =';a=[];if(!isFinite(r)){err=true;cur='';return show();}
+    cur=str(r);done=true;fresh=false;
+    if(l.length>1)try{localStorage.calc_hist=JSON.stringify([{e:old,r:cur},...hist()].slice(0,50))}catch(e){}}
+  show();save();
+}
+function save(){try{localStorage.calc_now=JSON.stringify({a,cur,fresh,done,old,err})}catch(e){}}
+function show(){
+  const m=$('main');m.textContent=err?'Hindi puwede':line(a,cur)||'0';
+  $('old').firstChild.textContent=old;
+  let p='';if(!err&&a.length>=2&&cur!==''){const r=calc([...a,+cur]);if(isFinite(r))p='= '+fmt(str(r));}
+  $('pre').firstChild.textContent=p;
+  m.style.fontSize='';let s=parseFloat(getComputedStyle(m).fontSize);
+  while(m.scrollWidth>m.clientWidth&&s>24){s-=2;m.style.fontSize=s+'px'}
+  m.scrollLeft=m.scrollWidth;
+}
+function toast(x){const t=$('t');t.textContent=x;t.className='on';clearTimeout(toast.i);toast.i=setTimeout(()=>t.className='',1100)}
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b){if(navigator.vibrate)navigator.vibrate(12);press(b.dataset.k)}};
+$('main').onclick=()=>{if(!err&&cur!==''&&!a.length&&navigator.clipboard)navigator.clipboard.writeText(cur.replace('.',',')).then(()=>toast('Nakopya'),()=>{})};
+function drawHist(){const l=$('list');l.textContent='';const h=hist();if(!h.length){const p=document.createElement('p');p.textContent='Wala pang nakaraang kuwenta.';l.append(p)}
+  h.forEach(x=>{const b=document.createElement('button'),s=document.createElement('small'),r=document.createElement('b');s.textContent=x.e;r.textContent=fmt(x.r);b.append(s,r);
+    b.onclick=()=>{if(err||done){a=[];err=false}cur=x.r;done=!a.length;fresh=!done;old=done?x.e:'';$('h').className='';show();save()};l.append(b)})}
+$('hb').onclick=()=>{drawHist();$('h').className='on';$('hc').focus()};$('hc').onclick=()=>$('h').className='';
+$('hx').onclick=()=>{localStorage.removeItem('calc_hist');drawHist()};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if($('h').className){if(e.key==='Escape')$('h').className='';return}
+  const k={Enter:'=',Backspace:'B',Escape:'C',Delete:'C',',':'.',x:'*'}[e.key]||e.key;const b=document.querySelector(`#keys [data-k="${CSS.escape(k)}"]`);if(!b)return;e.preventDefault();press(k);b.classList.add('on');setTimeout(()=>b.classList.remove('on'),100)});
+// keep the screen on: the phone releases it when the page is hidden, so ask again on return and on every tap
+let lock=null,asking=false,want=true;try{want=localStorage.calc_wake!=='0'}catch(e){}
+function wkShow(){const on=!!lock;$('wk').setAttribute('aria-pressed',on);$('wk').textContent=!('wakeLock'in navigator)?'Hindi suportado':on?'☀ Laging bukas':want?'Pindutin: laging bukas':'Namamatay ang screen'}
+async function wake(){if(!want||lock||asking||!('wakeLock'in navigator)||document.visibilityState!=='visible')return wkShow();asking=true;
+  try{const l=await navigator.wakeLock.request('screen');if(!want)l.release();else{lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null;wkShow()})}}catch(e){}asking=false;wkShow()}
+$('wk').onclick=async()=>{if(!('wakeLock'in navigator))return toast('Kailangan ng mas bagong phone o browser');if(lock){want=false;const l=lock;lock=null;await l.release()}else want=true;try{localStorage.calc_wake=want?'1':'0'}catch(e){}wake()};
+document.addEventListener('visibilitychange',wake);addEventListener('pointerup',e=>{if(!e.target.closest('#wk'))wake()});wake();
+try{const o=JSON.parse(localStorage.calc_now||'null');if(o&&Array.isArray(o.a))({a,cur,fresh,done,old,err}=o)}catch(e){}
+addEventListener('resize',show);show();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
